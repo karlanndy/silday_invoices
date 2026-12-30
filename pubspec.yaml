@@ -30,6 +30,10 @@ flutter_launcher_icons:
   ios: true
   image_path: "assets/images/icon.jpeg"
   remove_alpha_ios: true
+  windows:
+    generate: true
+    image_path: "assets/images/icon.jpeg"
+    icon_size: 256
 
 flutter:
   uses-material-design: true
