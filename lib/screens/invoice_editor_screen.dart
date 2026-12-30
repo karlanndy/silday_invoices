@@ -322,45 +322,120 @@ class _InvoiceEditorScreenState extends State<InvoiceEditorScreen> {
   }
 
   Future<void> _addCatalogService(ServiceItem item) async {
-    var description = item.name.toUpperCase();
-    if (item.promptUnit) {
-      final unitCtrl = TextEditingController();
-      final unit = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
+    final unitCtrl = TextEditingController();
+    final priceCtrl = TextEditingController(
+      text: item.defaultPrice > 0 ? item.defaultPrice.toStringAsFixed(2) : '',
+    );
+    var includeDate = false;
+    var serviceDate = DateTime.now();
+    final shortDateFormat = DateFormat('MMM/dd/yyyy');
+
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
           title: Text(item.name),
-          content: TextField(
-            controller: unitCtrl,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Número de apto / unidad (opcional)',
-              hintText: 'Ej. 306',
+          content: SingleChildScrollView(
+            child: SizedBox(
+              width: 380,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (item.promptUnit) ...[
+                    TextField(
+                      controller: unitCtrl,
+                      autofocus: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Número de Apto / Room (ej. 306, I-8, M-4)',
+                        prefixIcon: Icon(Icons.meeting_room_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  TextField(
+                    controller: priceCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Monto (USD) — opcional',
+                      prefixText: '\$ ',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Agregar fecha del servicio'),
+                    subtitle: Text(
+                      includeDate
+                          ? shortDateFormat.format(serviceDate).toUpperCase()
+                          : 'Ej. DEC/12/2026',
+                    ),
+                    value: includeDate,
+                    onChanged: (v) => setDialogState(() => includeDate = v),
+                  ),
+                  if (includeDate)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final picked = await showDatePicker(
+                            context: ctx,
+                            initialDate: serviceDate,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime(2035),
+                          );
+                          if (picked != null) {
+                            setDialogState(() => serviceDate = picked);
+                          }
+                        },
+                        icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                        label: Text(
+                          'Cambiar fecha: ${shortDateFormat.format(serviceDate).toUpperCase()}',
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx, ''),
-              child: const Text('Omitir'),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar'),
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, unitCtrl.text.trim()),
-              child: const Text('Agregar'),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(ctx, true),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Agregar al Invoice'),
             ),
           ],
         ),
-      );
-      if (unit == null) return;
-      if (unit.isNotEmpty) {
-        description = '${item.name.toUpperCase()} $unit';
-      }
+      ),
+    );
+
+    if (added != true) return;
+
+    final parts = <String>[item.name.toUpperCase()];
+    final unit = unitCtrl.text.trim();
+    if (unit.isNotEmpty) {
+      parts.add(unit.toUpperCase());
     }
+    if (includeDate) {
+      parts.add(shortDateFormat.format(serviceDate).toUpperCase());
+    }
+
+    final parsedPrice = double.tryParse(priceCtrl.text.trim());
+    final hasPrice = parsedPrice != null && parsedPrice > 0;
 
     setState(() {
       _items.add(
         InvoiceLineItem(
           id: widget.store.newId(),
-          description: description,
-          unitPrice: item.defaultPrice,
+          description: parts.join(' '),
+          unitPrice: hasPrice ? parsedPrice : null,
+          isNote: !hasPrice,
         ),
       );
       _previewVersion++;
@@ -560,7 +635,7 @@ class _InvoiceEditorScreenState extends State<InvoiceEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isWide = MediaQuery.sizeOf(context).width >= 840;
+    final isWide = MediaQuery.sizeOf(context).width >= 680;
     final draft = _buildDraftInvoice();
 
     if (isWide) {

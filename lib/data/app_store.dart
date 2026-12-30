@@ -63,6 +63,15 @@ class AppStore extends ChangeNotifier {
       _catalog = (jsonDecode(catalogJson) as List<dynamic>)
           .map((e) => ServiceItem.fromJson(e as Map<String, dynamic>))
           .toList();
+      // Merge any newly added default catalog items not yet present
+      var merged = false;
+      for (final def in _defaultCatalog()) {
+        if (!_catalog.any((c) => c.id == def.id)) {
+          _catalog.add(def);
+          merged = true;
+        }
+      }
+      if (merged) await _saveCatalog();
     } else {
       _catalog = _defaultCatalog();
       await _saveCatalog();
@@ -150,6 +159,54 @@ class AppStore extends ChangeNotifier {
           id: 'srv_office_wipe',
           name: 'Full Wipe Office',
           defaultPrice: 225.00,
+        ),
+        ServiceItem(
+          id: 'srv_dispatch_office',
+          name: 'Dispatch Office',
+          defaultPrice: 345.00,
+        ),
+        ServiceItem(
+          id: 'srv_ticketing_trailer',
+          name: 'Ticketing Trailer',
+          defaultPrice: 325.00,
+        ),
+        ServiceItem(
+          id: 'srv_kermit_lab',
+          name: 'Kermit Lab',
+          defaultPrice: 325.00,
+        ),
+        ServiceItem(
+          id: 'srv_cleaning_service',
+          name: 'Cleaning Service',
+          defaultPrice: 275.00,
+        ),
+        ServiceItem(
+          id: 'srv_room',
+          name: 'Room',
+          defaultPrice: 0.00,
+          promptUnit: true,
+        ),
+        ServiceItem(
+          id: 'srv_deep_clean_room',
+          name: 'Deep Clean Room',
+          defaultPrice: 0.00,
+          promptUnit: true,
+        ),
+        ServiceItem(
+          id: 'srv_apt_num',
+          name: 'Apt #',
+          defaultPrice: 0.00,
+          promptUnit: true,
+        ),
+        ServiceItem(
+          id: 'srv_office_3x',
+          name: 'Cleaning the Office Three Times a Month',
+          defaultPrice: 0.00,
+        ),
+        ServiceItem(
+          id: 'srv_barn_house_3x',
+          name: 'Cleaning Barn House at Men\'s Three Times a Month',
+          defaultPrice: 0.00,
         ),
       ];
 
