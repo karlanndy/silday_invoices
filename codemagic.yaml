@@ -14,5 +14,12 @@ workflows:
         script: flutter analyze --no-fatal-infos
       - name: Build iOS (no codesign)
         script: flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        script: |
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa
+          zip -r SildayInvoices.ipa Payload
+          rm -rf Payload
     artifacts:
-      - build/ios/iphoneos/*.app
+      - build/ios/ipa/*.ipa
