@@ -274,10 +274,20 @@ class PdfService {
                         ? ''
                         : _currency.format(item.lineTotal);
 
+                    final dateSuffix = item.serviceDate != null
+                        ? DateFormat('MMM/dd/yyyy')
+                            .format(item.serviceDate!)
+                            .toUpperCase()
+                        : '';
+                    final descText = [
+                      item.description.trim().toUpperCase(),
+                      dateSuffix,
+                    ].where((s) => s.isNotEmpty).join('   ');
+
                     return pw.TableRow(
                       children: [
                         _tableBodyCell(
-                          item.description.toUpperCase(),
+                          descText,
                           pw.Alignment.centerLeft,
                           bold: !item.isNote,
                         ),

@@ -241,7 +241,6 @@ class _InvoiceEditorScreenState extends State<InvoiceEditorScreen> {
   }
 
   Future<void> _pickCatalogItem() async {
-    final catalog = widget.store.catalog;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -249,73 +248,162 @@ class _InvoiceEditorScreenState extends State<InvoiceEditorScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+      builder: (ctx) => ListenableBuilder(
+        listenable: widget.store,
+        builder: (ctx, _) {
+          final catalog = widget.store.catalog;
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Agregar desde catálogo',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Agregar desde catálogo',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _quickAddCatalogItem(),
+                        icon: const Icon(Icons.add_circle_outline, size: 18),
+                        label: const Text('Nuevo concepto'),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
                   ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(ctx),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: catalog.map((item) {
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () async {
+                          Navigator.pop(ctx);
+                          await _addCatalogService(item);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primarySoft,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: AppTheme.primary.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.add_circle_outline,
+                                size: 18,
+                                color: AppTheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                item.defaultPrice > 0
+                                    ? '${item.name}  •  ${_currency.format(item.defaultPrice)}'
+                                    : item.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: catalog.map((item) {
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () async {
-                      Navigator.pop(ctx);
-                      await _addCatalogService(item);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primarySoft,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AppTheme.primary.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.add_circle_outline,
-                            size: 18,
-                            color: AppTheme.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '${item.name}  •  ${_currency.format(item.defaultPrice)}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _quickAddCatalogItem() async {
+    final nameCtrl = TextEditingController();
+    final priceCtrl = TextEditingController();
+    var promptUnit = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Nuevo concepto al catálogo'),
+          content: SizedBox(
+            width: 380,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre del concepto *',
+                    hintText: 'Ej. Deep Clean Kitchen',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: priceCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Precio base (USD, opcional)',
+                    prefixText: '\$ ',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Preguntar número de apto/room'),
+                  value: promptUnit,
+                  onChanged: (v) => setDialogState(() => promptUnit = v),
+                ),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final name = nameCtrl.text.trim();
+                if (name.isEmpty) return;
+                final price = double.tryParse(priceCtrl.text.trim()) ?? 0.0;
+                await widget.store.saveServiceItem(
+                  ServiceItem(
+                    id: widget.store.newId(),
+                    name: name,
+                    defaultPrice: price,
+                    promptUnit: promptUnit,
+                  ),
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Guardar en catálogo'),
+            ),
+          ],
         ),
       ),
     );
@@ -422,9 +510,6 @@ class _InvoiceEditorScreenState extends State<InvoiceEditorScreen> {
     if (unit.isNotEmpty) {
       parts.add(unit.toUpperCase());
     }
-    if (includeDate) {
-      parts.add(shortDateFormat.format(serviceDate).toUpperCase());
-    }
 
     final parsedPrice = double.tryParse(priceCtrl.text.trim());
     final hasPrice = parsedPrice != null && parsedPrice > 0;
@@ -434,6 +519,7 @@ class _InvoiceEditorScreenState extends State<InvoiceEditorScreen> {
         InvoiceLineItem(
           id: widget.store.newId(),
           description: parts.join(' '),
+          serviceDate: includeDate ? serviceDate : null,
           unitPrice: hasPrice ? parsedPrice : null,
           isNote: !hasPrice,
         ),
@@ -954,6 +1040,11 @@ class _InvoiceEditorScreenState extends State<InvoiceEditorScreen> {
                   ..._items.asMap().entries.map((entry) {
                     final idx = entry.key;
                     final item = entry.value;
+                    final rowDateStr = item.serviceDate != null
+                        ? DateFormat('MMM/dd/yyyy')
+                            .format(item.serviceDate!)
+                            .toUpperCase()
+                        : null;
                     return Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       decoration: BoxDecoration(
@@ -967,7 +1058,9 @@ class _InvoiceEditorScreenState extends State<InvoiceEditorScreen> {
                         dense: true,
                         onTap: () => _editLineItem(item: item, index: idx),
                         title: Text(
-                          item.description,
+                          item.description.isNotEmpty
+                              ? item.description
+                              : (rowDateStr ?? 'Concepto'),
                           style: TextStyle(
                             fontWeight: item.isNote
                                 ? FontWeight.w500
@@ -977,13 +1070,82 @@ class _InvoiceEditorScreenState extends State<InvoiceEditorScreen> {
                                 : FontStyle.normal,
                           ),
                         ),
-                        subtitle: item.isNote
-                            ? const Text('Nota descriptiva')
-                            : (item.quantity != null
-                                ? Text(
-                                    'Cant: ${item.quantity} × ${_currency.format(item.unitPrice ?? 0)}',
-                                  )
-                                : null),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              InkWell(
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: () async {
+                                  final picked = await showDatePicker(
+                                    context: context,
+                                    initialDate:
+                                        item.serviceDate ?? DateTime.now(),
+                                    firstDate: DateTime(2020),
+                                    lastDate: DateTime(2035),
+                                  );
+                                  if (picked != null) {
+                                    setState(() {
+                                      _items[idx] = item.copyWith(
+                                        serviceDate: picked,
+                                      );
+                                      _previewVersion++;
+                                    });
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: rowDateStr != null
+                                        ? AppTheme.primarySoft
+                                        : AppTheme.background,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: rowDateStr != null
+                                          ? AppTheme.primary
+                                              .withValues(alpha: 0.4)
+                                          : AppTheme.border,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.calendar_today_outlined,
+                                        size: 12,
+                                        color: rowDateStr != null
+                                            ? AppTheme.primary
+                                            : AppTheme.textSecondary,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        rowDateStr ?? '+ Fecha',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: rowDateStr != null
+                                              ? AppTheme.primary
+                                              : AppTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              if (item.quantity != null && !item.isNote)
+                                Text(
+                                  'Cant: ${item.quantity} × ${_currency.format(item.unitPrice ?? 0)}',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                            ],
+                          ),
+                        ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [

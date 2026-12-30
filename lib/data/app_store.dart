@@ -89,6 +89,14 @@ class AppStore extends ChangeNotifier {
       _templates = (jsonDecode(templatesJson) as List<dynamic>)
           .map((e) => Invoice.fromJson(e as Map<String, dynamic>))
           .toList();
+      var merged = false;
+      for (final def in _defaultTemplates()) {
+        if (!_templates.any((t) => t.id == def.id)) {
+          _templates.add(def);
+          merged = true;
+        }
+      }
+      if (merged) await _saveTemplates();
     } else {
       _templates = _defaultTemplates();
       await _saveTemplates();
@@ -212,14 +220,22 @@ class AppStore extends ChangeNotifier {
 
   List<Invoice> _defaultTemplates() {
     final now = DateTime.now();
-    final ward = _clients.firstWhere(
-      (c) => c.id == 'client_ward_county',
-      orElse: () => _defaultClients().first,
-    );
-    final mission = _clients.firstWhere(
-      (c) => c.id == 'client_mission_village',
-      orElse: () => _defaultClients()[1],
-    );
+    Client findClient(String id, int fallbackIdx) => _clients.firstWhere(
+          (c) => c.id == id,
+          orElse: () => _defaultClients()[fallbackIdx],
+        );
+
+    final ward = findClient('client_ward_county', 0);
+    final mission = findClient('client_mission_village', 1);
+    final ironHorse = findClient('client_iron_horse', 2);
+    final kermitBlending = findClient('client_kermit_blending', 3);
+    final kermitWh = findClient('client_kermit_wh', 4);
+
+    final d1 = DateTime(now.year, now.month, 5);
+    final d2 = DateTime(now.year, now.month, 12);
+    final d3 = DateTime(now.year, now.month, 19);
+    final d4 = DateTime(now.year, now.month, 26);
+
     return [
       Invoice(
         id: 'tpl_ward_monthly',
@@ -228,12 +244,12 @@ class AppStore extends ChangeNotifier {
         client: ward,
         items: const [
           InvoiceLineItem(
-            id: 'tpl_item_1',
+            id: 'tpl_ward_1',
             description: 'COMPLETED OFFICE CLEANING',
             unitPrice: 275.00,
           ),
           InvoiceLineItem(
-            id: 'tpl_item_2',
+            id: 'tpl_ward_2',
             description: 'MONTHLY CLEANING',
             isNote: true,
           ),
@@ -250,12 +266,22 @@ class AppStore extends ChangeNotifier {
         client: mission,
         items: const [
           InvoiceLineItem(
-            id: 'tpl_item_3',
-            description: 'FULL WIPE APARTMENT',
+            id: 'tpl_mv_1',
+            description: 'FULL WIPE APARTMENT 306',
             unitPrice: 250.00,
           ),
           InvoiceLineItem(
-            id: 'tpl_item_4',
+            id: 'tpl_mv_2',
+            description: 'FULL WIPE APARTMENT 601',
+            unitPrice: 250.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_mv_3',
+            description: 'FULL WIPE APARTMENT 505',
+            unitPrice: 250.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_mv_4',
             description: 'FULL WIPE OFFICE',
             unitPrice: 225.00,
           ),
@@ -263,7 +289,200 @@ class AppStore extends ChangeNotifier {
         terms: _businessInfo.defaultTerms,
         createdAt: now,
         isTemplate: true,
-        templateName: 'Mission Village - Apartment & Office',
+        templateName: 'Mission Village - Apartments & Office',
+      ),
+      Invoice(
+        id: 'tpl_kermit_blending',
+        invoiceNumber: '070',
+        invoiceDate: now,
+        client: kermitBlending,
+        items: [
+          const InvoiceLineItem(
+            id: 'tpl_kb_0',
+            description: 'CLEANING SERVICE',
+            isNote: true,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_kb_1',
+            description: '',
+            serviceDate: d1,
+            unitPrice: 275.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_kb_2',
+            description: '',
+            serviceDate: d2,
+            unitPrice: 275.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_kb_3',
+            description: '',
+            serviceDate: d3,
+            unitPrice: 275.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_kb_4',
+            description: '',
+            serviceDate: d4,
+            unitPrice: 275.00,
+          ),
+        ],
+        terms: _businessInfo.defaultTerms,
+        createdAt: now,
+        isTemplate: true,
+        templateName: 'Kermit Blending Facility - Semanal',
+      ),
+      Invoice(
+        id: 'tpl_kermit_wh',
+        invoiceNumber: '070',
+        invoiceDate: now,
+        client: kermitWh,
+        items: [
+          InvoiceLineItem(
+            id: 'tpl_kwh_1',
+            description: 'DISPATCH OFFICE',
+            serviceDate: d1,
+            unitPrice: 345.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_kwh_2',
+            description: 'TICKETING TRAILER',
+            serviceDate: d1,
+            unitPrice: 325.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_kwh_3',
+            description: 'DISPATCH OFFICE',
+            serviceDate: d2,
+            unitPrice: 345.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_kwh_4',
+            description: 'KERMIT LAB',
+            serviceDate: d2,
+            unitPrice: 325.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_kwh_5',
+            description: 'TICKETING TRAILER',
+            serviceDate: d2,
+            unitPrice: 325.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_kwh_6',
+            description: 'DISPATCH OFFICE',
+            serviceDate: d3,
+            unitPrice: 345.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_kwh_7',
+            description: 'TICKETING TRAILER',
+            serviceDate: d3,
+            unitPrice: 325.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_kwh_8',
+            description: 'DISPATCH OFFICE',
+            serviceDate: d4,
+            unitPrice: 345.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_kwh_9',
+            description: 'KERMIT LAB',
+            serviceDate: d4,
+            unitPrice: 325.00,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_kwh_10',
+            description: 'TICKETING TRAILER',
+            serviceDate: d4,
+            unitPrice: 325.00,
+          ),
+        ],
+        terms: _businessInfo.defaultTerms,
+        createdAt: now,
+        isTemplate: true,
+        templateName: 'Kermit WH - Dispatch, Trailer & Lab',
+      ),
+      Invoice(
+        id: 'tpl_iron_horse',
+        invoiceNumber: '070',
+        invoiceDate: now,
+        client: ironHorse,
+        items: [
+          const InvoiceLineItem(
+            id: 'tpl_ih_1',
+            description: 'CLEANING THE OFFICE THREE TIMES A MONTH',
+            isNote: true,
+          ),
+          const InvoiceLineItem(
+            id: 'tpl_ih_2',
+            description: 'CLEANING BARN HOUSE AT MEN\'S THREE TIMES A MONTH',
+            isNote: true,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_ih_3',
+            description: 'ROOM I-8',
+            serviceDate: DateTime(now.year, now.month, 11),
+            isNote: true,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_ih_4',
+            description: 'ROOM D-1',
+            serviceDate: DateTime(now.year, now.month, 11),
+            isNote: true,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_ih_5',
+            description: 'ROOM D-4',
+            serviceDate: DateTime(now.year, now.month, 11),
+            isNote: true,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_ih_6',
+            description: 'ROOM G-2',
+            serviceDate: DateTime(now.year, now.month, 11),
+            isNote: true,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_ih_7',
+            description: 'ROOM G-3',
+            serviceDate: DateTime(now.year, now.month, 11),
+            isNote: true,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_ih_8',
+            description: 'ROOM G-5',
+            serviceDate: DateTime(now.year, now.month, 11),
+            isNote: true,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_ih_9',
+            description: 'APT #204',
+            serviceDate: DateTime(now.year, now.month, 29),
+            isNote: true,
+          ),
+          const InvoiceLineItem(
+            id: 'tpl_ih_10',
+            description: 'DEEP CLEAN ROOM M-4',
+            isNote: true,
+          ),
+          InvoiceLineItem(
+            id: 'tpl_ih_11',
+            description: 'DISPATCH OFFICE',
+            serviceDate: DateTime(now.year, now.month, 23),
+            isNote: true,
+          ),
+          const InvoiceLineItem(
+            id: 'tpl_ih_12',
+            description: 'INVOICE MONTHLY PACKAGE',
+            unitPrice: 1836.00,
+          ),
+        ],
+        terms: _businessInfo.defaultTerms,
+        createdAt: now,
+        isTemplate: true,
+        templateName: 'Iron Horse Tools - Monthly & Rooms',
       ),
     ];
   }

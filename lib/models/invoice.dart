@@ -5,6 +5,7 @@ enum InvoiceStatus { pending, paid }
 class InvoiceLineItem {
   final String id;
   final String description;
+  final DateTime? serviceDate;
   final double? quantity;
   final double? unitPrice;
   final bool isNote;
@@ -12,6 +13,7 @@ class InvoiceLineItem {
   const InvoiceLineItem({
     required this.id,
     required this.description,
+    this.serviceDate,
     this.quantity,
     this.unitPrice,
     this.isNote = false,
@@ -29,6 +31,8 @@ class InvoiceLineItem {
   InvoiceLineItem copyWith({
     String? id,
     String? description,
+    DateTime? serviceDate,
+    bool clearServiceDate = false,
     double? quantity,
     bool clearQuantity = false,
     double? unitPrice,
@@ -38,6 +42,7 @@ class InvoiceLineItem {
     return InvoiceLineItem(
       id: id ?? this.id,
       description: description ?? this.description,
+      serviceDate: clearServiceDate ? null : (serviceDate ?? this.serviceDate),
       quantity: clearQuantity ? null : (quantity ?? this.quantity),
       unitPrice: clearUnitPrice ? null : (unitPrice ?? this.unitPrice),
       isNote: isNote ?? this.isNote,
@@ -47,6 +52,7 @@ class InvoiceLineItem {
   Map<String, dynamic> toJson() => {
         'id': id,
         'description': description,
+        'serviceDate': serviceDate?.toIso8601String(),
         'quantity': quantity,
         'unitPrice': unitPrice,
         'isNote': isNote,
@@ -56,6 +62,9 @@ class InvoiceLineItem {
       InvoiceLineItem(
         id: json['id'] as String,
         description: json['description'] as String? ?? '',
+        serviceDate: json['serviceDate'] != null
+            ? DateTime.parse(json['serviceDate'] as String)
+            : null,
         quantity: (json['quantity'] as num?)?.toDouble(),
         unitPrice: (json['unitPrice'] as num?)?.toDouble(),
         isNote: json['isNote'] as bool? ?? false,
